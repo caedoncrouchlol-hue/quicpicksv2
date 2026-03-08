@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>Quick Picks - Weekly Options Watchlist</title>
+    <meta name="description" content="Free weekly options watchlist with plain-English explanations">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: 'SF Mono', 'Monaco', 'Consolas', monospace;
+            background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 50%, #0a0a0f 100%);
+            color: #e2e8f0;
+            min-height: 100vh;
+        }
+        .header {
+            background: rgba(0,0,0,0.4);
+            border-bottom: 1px solid rgba(34, 197, 94, 0.2);
+            padding: 20px 16px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(20px);
+        }
+        .header-inner { max-width: 500px; margin: 0 auto; }
+        .logo { display: flex; align-items: center; gap: 12px; }
+        .logo-icon {
+            width: 40px; height: 40px;
+            background: linear-gradient(135deg, #22c55e, #16a34a);
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px;
+            box-shadow: 0 0 20px rgba(34, 197, 94, 0.3);
+        }
+        .logo h1 { font-size: 22px; font-weight: 700; color: #22c55e; }
+        .logo p { font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 1px; }
+        .week-badge {
+            margin-top: 16px; padding: 12px;
+            background: rgba(34, 197, 94, 0.1);
+            border-radius: 8px;
+            border: 1px solid rgba(34, 197, 94, 0.2);
+            font-size: 12px; color: #94a3b8;
+        }
+        .week-badge span { color: #22c55e; }
+        .content { max-width: 500px; margin: 0 auto; padding: 16px; }
+        
+        /* Email signup */
+        .email-box {
+            background: linear-gradient(135deg, rgba(99,102,241,0.15), rgba(139,92,246,0.1));
+            border-radius: 14px;
+            border: 1px solid rgba(139,92,246,0.2);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .email-box h3 { font-size: 15px; font-weight: 600; color: #fff; margin-bottom: 6px; }
+        .email-box p { font-size: 12px; color: #94a3b8; margin-bottom: 14px; }
+        .email-form { display: flex; gap: 8px; }
+        .email-form input {
+            flex: 1; padding: 12px 14px;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 8px;
+            color: #fff; font-size: 14px;
+            outline: none;
+        }
+        .email-form button {
+            padding: 12px 20px;
+            background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+            border: none; border-radius: 8px;
+            color: #fff; font-weight: 600; font-size: 13px;
+            cursor: pointer;
+        }
+        .email-success { text-align: center; padding: 10px 0; }
+        .email-success .check { font-size: 24px; margin-bottom: 8px; }
+        .email-success p { color: #22c55e; font-weight: 600; }
+        
+        /* Cards */
+        .card {
+            background: rgba(30, 30, 45, 0.8);
+            border-radius: 16px;
+            border: 1px solid rgba(255,255,255,0.05);
+            overflow: hidden;
+            cursor: pointer;
+            margin-bottom: 16px;
+            transition: all 0.2s ease;
+        }
+        .card.selected {
+            border: 1px solid #22c55e;
+            box-shadow: 0 0 30px rgba(34, 197, 94, 0.15);
+        }
+        .card-header { padding: 16px; display: flex; justify-content: space-between; align-items: flex-start; }
+        .ticker { font-size: 24px; font-weight: 700; color: #fff; }
+        .tag {
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 12px; font-weight: 600;
+            margin-left: 10px;
+        }
+        .tag.call { background: rgba(34, 197, 94, 0.2); color: #22c55e; }
+        .tag.put { background: rgba(239, 68, 68, 0.2); color: #ef4444; }
+        .company { font-size: 12px; color: #64748b; margin-top: 4px; }
+        .confidence-label { font-size: 10px; color: #64748b; text-transform: uppercase; }
+        .confidence { font-size: 14px; font-weight: 600; }
+        .confidence.high { color: #22c55e; }
+        .confidence.medium { color: #eab308; }
+        .confidence.low { color: #ef4444; }
+        
+        .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: rgba(255,255,255,0.05); }
+        .stat { background: rgba(30, 30, 45, 0.8); padding: 12px; text-align: center; }
+        .stat-label { font-size: 10px; color: #64748b; margin-bottom: 4px; }
+        .stat-value { font-size: 15px; font-weight: 600; color: #fff; }
+        
+        .tap-hint {
+            padding: 12px 16px;
+            border-top: 1px solid rgba(255,255,255,0.03);
+            text-align: center;
+            font-size: 11px; color: #64748b;
+        }
+        
+        .expanded { padding: 16px; border-top: 1px solid rgba(255,255,255,0.05); display: none; }
+        .card.selected .expanded { display: block; }
+        .card.selected .tap-hint { display: none; }
+        
+        .section-title {
+            font-size: 11px; color: #22c55e;
+            text-transform: uppercase; letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+        .thesis { font-size: 14px; color: #cbd5e1; line-height: 1.6; margin-bottom: 20px; }
+        
+        .explainer {
+            background: rgba(34, 197, 94, 0.05);
+            border: 1px solid rgba(34, 197, 94, 0.1);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+        .explainer p { font-size: 13px; color: #e2e8f0; line-height: 1.7; margin-bottom: 12px; }
+        .explainer p:last-child { margin-bottom: 0; }
+        .explainer strong.green { color: #22c55e; }
+        .explainer strong.red { color: #ef4444; }
+        
+        .calculator {
+            background: rgba(0,0,0,0.3);
+            border-radius: 12px;
+            padding: 16px;
+        }
+        .slider-row { display: flex; justify-content: space-between; margin-bottom: 8px; }
+        .slider-row span { font-size: 12px; color: #64748b; }
+        .slider-row .move { font-size: 14px; font-weight: 600; }
+        .slider-row .move.up { color: #22c55e; }
+        .slider-row .move.down { color: #ef4444; }
+        input[type="range"] { width: 100%; cursor: pointer; margin-bottom: 16px; }
+        .calc-results { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .calc-box { padding: 12px; border-radius: 8px; text-align: center; }
+        .calc-box.price { background: rgba(255,255,255,0.03); }
+        .calc-box.pl-positive { background: rgba(34, 197, 94, 0.1); border: 1px solid rgba(34, 197, 94, 0.3); }
+        .calc-box.pl-negative { background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); }
+        .calc-box .label { font-size: 10px; color: #64748b; margin-bottom: 4px; }
+        .calc-box .value { font-size: 18px; font-weight: 600; color: #fff; }
+        .calc-box .value.green { color: #22c55e; }
+        .calc-box .value.red { color: #ef4444; }
+        
+        /* CTA */
+        .cta-box {
+            margin-top: 32px;
+            background: linear-gradient(135deg, rgba(34, 197, 94, 0.15), rgba(16, 185, 129, 0.05));
+            border-radius: 16px;
+            border: 1px solid rgba(34, 197, 94, 0.2);
+            padding: 24px;
+            text-align: center;
+        }
+        .cta-box h3 { font-size: 16px; font-weight: 600; color: #fff; margin-bottom: 8px; }
+        .cta-box p { font-size: 13px; color: #94a3b8; margin-bottom: 20px; }
+        .cta-buttons { display: flex; flex-direction: column; gap: 12px; }
+        .cta-btn {
+            display: block; padding: 14px 24px;
+            border-radius: 10px;
+            font-weight: 600; font-size: 14px;
+            text-decoration: none; text-align: center;
+        }
+        .cta-btn.primary {
+            background: linear-gradient(135deg, #22c55e, #16a34a);
+            color: #000;
+            box-shadow: 0 4px 15px rgba(34, 197, 94, 0.3);
+        }
+        .cta-btn.secondary {
+            background: rgba(255,255,255,0.05);
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .disclaimer {
+            margin-top: 24px; padding: 16px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+            font-size: 10px; color: #64748b;
+            line-height: 1.6; text-align: center;
+        }
+        
+        .footer { text-align: center; padding: 40px 0; }
+        .footer p { font-size: 11px; color: #475569; margin-bottom: 16px; }
+        .admin-toggle { background: none; border: none; color: #334155; font-size: 10px; cursor: pointer; }
+        .admin-login { margin-top: 12px; display: none; justify-content: center; gap: 8px; }
+        .admin-login.show { display: flex; }
+        .admin-login input {
+            padding: 8px 12px;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 6px;
+            color: #fff; font-size: 12px; width: 120px;
+        }
+        .admin-login button {
+            padding: 8px 16px;
+            background: #22c55e;
+            border: none; border-radius: 6px;
+            color: #000; font-size: 12px;
+            cursor: pointer;
+        }
+        
+        /* Admin Panel */
+        .admin-panel { display: none; max-width: 600px; margin: 0 auto; padding: 20px; }
+        .admin-panel.show { display: block; }
+        .main-site.hide { display: none; }
+        .admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .admin-header h1 { font-size: 24px; color: #22c55e; }
+        .admin-header button {
+            padding: 8px 16px;
+            background: rgba(255,255,255,0.1);
+            border: none; border-radius: 8px;
+            color: #fff; cursor: pointer;
+        }
+        .admin-section {
+            background: rgba(30, 30, 45, 0.8);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+        .admin-section label { font-size: 12px; color: #64748b; display: block; margin-bottom: 8px; }
+        .admin-section input[type="text"] {
+            width: 100%; padding: 12px;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 8px;
+            color: #fff; font-size: 14px;
+        }
+        .subs-box {
+            background: rgba(34, 197, 94, 0.1);
+            border: 1px solid rgba(34, 197, 94, 0.2);
+        }
+        .subs-box .count { font-size: 32px; font-weight: 700; color: #fff; }
+        .add-btn {
+            width: 100%; padding: 14px;
+            background: linear-gradient(135deg, #22c55e, #16a34a);
+            border: none; border-radius: 10px;
+            color: #000; font-weight: 600; font-size: 14px;
+            cursor: pointer; margin-bottom: 20px;
+        }
+        .pick-item {
+            background: rgba(30, 30, 45, 0.8);
+            border-radius: 10px;
+            padding: 14px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .pick-item .ticker { font-size: 16px; }
+        .pick-item .actions { display: flex; gap: 8px; }
+        .pick-item button {
+            padding: 6px 12px;
+            border: none; border-radius: 6px;
+            font-size: 12px; cursor: pointer;
+        }
+        .pick-item .edit-btn { background: rgba(255,255,255,0.1); color: #fff; }
+        .pick-item .delete-btn { background: rgba(239, 68, 68, 0.2); color: #ef4444; }
+        
+        .edit-form {
+            display: none;
+            background: rgba(30, 30, 45, 0.95);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(34, 197, 94, 0.3);
+        }
+        .edit-form.show { display: block; }
+        .edit-form h3 { color: #22c55e; margin-bottom: 16px; }
+        .edit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .edit-grid input, .edit-grid select {
+            width: 100%; padding: 10px;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 6px;
+            color: #fff; font-size: 13px;
+        }
+        .edit-grid textarea {
+            grid-column: span 2;
+            width: 100%; padding: 10px;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 6px;
+            color: #fff; font-size: 13px;
+            min-height: 80px; resize: vertical;
+        }
+        .edit-actions { display: flex; gap: 12px; margin-top: 16px; }
+        .edit-actions .save-btn {
+            flex: 1; padding: 12px;
+            background: #22c55e;
+            border: none; border-radius: 8px;
+            color: #000; font-weight: 600; cursor: pointer;
+        }
+        .edit-actions .cancel-btn {
+            padding: 12px 20px;
+            background: rgba(255,255,255,0.1);
+            border: none; border-radius: 8px;
+            color: #fff; cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <!-- MAIN SITE -->
+    <div class="main-site" id="mainSite">
+        <div class="header">
+            <div class="header-inner">
+                <div class="logo">
+                    <div class="logo-icon">⚡</div>
+                    <div>
+                        <h1>QUICK PICKS</h1>
+                        <p>Weekly Options Watchlist</p>
+                    </div>
+                </div>
+                <div class="week-badge">
+                    📅 <span>Week of <span id="weekLabel">Mar 10, 2025</span></span> • <span id="pickCount">3</span> setups
+                </div>
+            </div>
+        </div>
+
+        <div class="content">
+            <!-- Email Signup -->
+            <div class="email-box" id="emailBox">
+                <h3>🔔 Get picks in your inbox</h3>
+                <p>New watchlist every Sunday. No spam.</p>
+                <div class="email-form">
+                    <input type="email" id="emailInput" placeholder="your@email.com">
+                    <button onclick="submitEmail()">Subscribe</button>
+                </div>
+            </div>
+            <div class="email-box email-success" id="emailSuccess" style="display:none;">
+                <div class="check">✅</div>
+                <p>You're in!</p>
+            </div>
+
+            <!-- Cards Container -->
+            <div id="cardsContainer"></div>
+
+            <!-- CTA -->
+            <div class="cta-box">
+                <h3>Ready to trade?</h3>
+                <p>Get free stocks when you sign up:</p>
+                <div class="cta-buttons">
+                    <a href="https://a.webull.com/YOUR_CODE_HERE" target="_blank" rel="noopener" class="cta-btn primary">Get Webull → Free Stocks</a>
+                    <a href="https://join.robinhood.com/YOUR_CODE_HERE" target="_blank" rel="noopener" class="cta-btn secondary">Get Robinhood → Free Stock</a>
+                </div>
+            </div>
+
+            <div class="disclaimer">
+                ⚠️ <strong>Not financial advice.</strong> Educational only. Options involve risk. Only trade what you can afford to lose.
+            </div>
+
+            <div class="footer">
+                <p>Made with ⚡ by a 20-year-old figuring it out</p>
+                <button class="admin-toggle" onclick="toggleAdminLogin()">•••</button>
+                <div class="admin-login" id="adminLogin">
+                    <input type="password" id="adminPassword" placeholder="Password">
+                    <button onclick="adminLogin()">Go</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADMIN PANEL -->
+    <div class="admin-panel" id="adminPanel">
+        <div class="admin-header">
+            <h1>⚡ Admin</h1>
+            <button onclick="exitAdmin()">← Back</button>
+        </div>
+
+        <div class="admin-section">
+            <label>Week Label</label>
+            <input type="text" id="adminWeekLabel" onchange="updateWeekLabel()">
+        </div>
+
+        <div class="admin-section subs-box">
+            <label style="color:#22c55e">SUBSCRIBERS</label>
+            <div class="count" id="subsCount">0</div>
+        </div>
+
+        <button class="add-btn" onclick="showAddForm()">+ Add New Pick</button>
+
+        <div class="edit-form" id="editForm">
+            <h3 id="editFormTitle">New Pick</h3>
+            <div class="edit-grid">
+                <input type="text" id="editTicker" placeholder="Ticker (NVDA)">
+                <input type="text" id="editCompany" placeholder="Company (NVIDIA)">
+                <input type="number" id="editStrike" placeholder="Strike (950)">
+                <input type="text" id="editExpiry" placeholder="Expiry (Mar 14)">
+                <input type="number" id="editPrice" placeholder="Current Price (875.50)" step="0.01">
+                <input type="number" id="editPremium" placeholder="Premium (12.50)" step="0.01">
+                <select id="editType">
+                    <option value="CALL">CALL</option>
+                    <option value="PUT">PUT</option>
+                </select>
+                <select id="editConfidence">
+                    <option value="HIGH">HIGH</option>
+                    <option value="MEDIUM">MEDIUM</option>
+                    <option value="LOW">LOW</option>
+                </select>
+                <textarea id="editThesis" placeholder="Why this trade?"></textarea>
+            </div>
+            <div class="edit-actions">
+                <button class="save-btn" onclick="savePick()">Save</button>
+                <button class="cancel-btn" onclick="cancelEdit()">Cancel</button>
+            </div>
+        </div>
+
+        <h3 style="font-size:14px;color:#64748b;margin-bottom:12px;">CURRENT PICKS</h3>
+        <div id="adminPicksList"></div>
+    </div>
+
+    <script>
+        // =============================================
+        // CONFIG - EDIT THESE
+        // =============================================
+        const ADMIN_PASSWORD = "quickpicks2025";
+        // =============================================
+
+        // Default watchlist
+        const DEFAULT_WATCHLIST = [
+            {
+                id: 1,
+                ticker: "NVDA",
+                company: "NVIDIA",
+                type: "CALL",
+                strike: 950,
+                expiry: "Mar 14",
+                currentPrice: 875.50,
+                premium: 12.50,
+                contracts: 1,
+                thesis: "Earnings momentum + AI demand. Looking for a push to $950 before expiry.",
+                confidence: "HIGH",
+            },
+            {
+                id: 2,
+                ticker: "SPY",
+                company: "S&P 500 ETF",
+                type: "PUT",
+                strike: 500,
+                expiry: "Mar 14",
+                currentPrice: 512.30,
+                premium: 3.20,
+                contracts: 2,
+                thesis: "Hedging against pullback. CPI data coming, could get volatile.",
+                confidence: "MEDIUM",
+            },
+            {
+                id: 3,
+                ticker: "AAPL",
+                company: "Apple Inc",
+                type: "CALL",
+                strike: 185,
+                expiry: "Mar 21",
+                currentPrice: 178.25,
+                premium: 2.80,
+                contracts: 1,
+                thesis: "Oversold bounce play. Support at $175 holding strong.",
+                confidence: "MEDIUM",
+            },
+        ];
+
+        // State
+        let watchlist = [];
+        let weekLabel = "Mar 10, 2025";
+        let subscribers = [];
+        let selectedPickId = null;
+        let editingPickId = null;
+        let priceMove = 0;
+
+        // Load from localStorage
+        function loadData() {
+            try {
+                const saved = localStorage.getItem('quickpicks_data');
+                if (saved) {
+                    const data = JSON.parse(saved);
+                    watchlist = data.watchlist || DEFAULT_WATCHLIST;
+                    weekLabel = data.weekLabel || "Mar 10, 2025";
+                    subscribers = data.subscribers || [];
+                } else {
+                    watchlist = DEFAULT_WATCHLIST;
+                }
+            } catch (e) {
+                watchlist = DEFAULT_WATCHLIST;
+            }
+        }
+
+        // Save to localStorage
+        function saveData() {
+            try {
+                localStorage.setItem('quickpicks_data', JSON.stringify({
+                    watchlist,
+                    weekLabel,
+                    subscribers
+                }));
+            } catch (e) {
+                console.log('Could not save');
+            }
+        }
+
+        // Calculate P&L
+        function calculatePL(pick, movePercent) {
+            const newPrice = pick.currentPrice * (1 + movePercent / 100);
+            const intrinsicValue = pick.type === "CALL"
+                ? Math.max(0, newPrice - pick.strike)
+                : Math.max(0, pick.strike - newPrice);
+            return (intrinsicValue - pick.premium) * 100 * (pick.contracts || 1);
+        }
+
+        // Calculate breakeven
+        function calculateBreakeven(pick) {
+            return pick.type === "CALL"
+                ? pick.strike + pick.premium
+                : pick.strike - pick.premium;
+        }
+
+        // Format money
+        function formatMoney(num) {
+            const sign = num >= 0 ? '+' : '';
+            return sign + '$' + Math.abs(num).toFixed(0);
+        }
+
+        // Render cards
+        function renderCards() {
+            const container = document.getElementById('cardsContainer');
+            container.innerHTML = watchlist.map(pick => `
+                <div class="card ${selectedPickId === pick.id ? 'selected' : ''}" onclick="toggleCard(${pick.id})">
+                    <div class="card-header">
+                        <div>
+                            <span class="ticker">${pick.ticker}</span>
+                            <span class="tag ${pick.type.toLowerCase()}">${pick.type}</span>
+                            <div class="company">${pick.company}</div>
+                        </div>
+                        <div style="text-align:right">
+                            <div class="confidence-label">Confidence</div>
+                            <div class="confidence ${pick.confidence.toLowerCase()}">${pick.confidence}</div>
+                        </div>
+                    </div>
+                    <div class="stats">
+                        <div class="stat">
+                            <div class="stat-label">Strike</div>
+                            <div class="stat-value">$${pick.strike}</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-label">Premium</div>
+                            <div class="stat-value">$${pick.premium}</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-label">Expiry</div>
+                            <div class="stat-value">${pick.expiry}</div>
+                        </div>
+                    </div>
+                    <div class="expanded">
+                        <div class="section-title">💡 Why This Trade</div>
+                        <div class="thesis">${pick.thesis}</div>
+                        
+                        <div class="explainer">
+                            <div class="section-title">📖 What This Means</div>
+                            <p><strong class="green">Betting:</strong> ${pick.ticker} goes ${pick.type === 'CALL' ? 'ABOVE' : 'BELOW'} $${pick.strike} by ${pick.expiry}</p>
+                            <p><strong class="green">Cost:</strong> $${(pick.premium * 100 * (pick.contracts || 1)).toFixed(0)}</p>
+                            <p><strong class="green">Breakeven:</strong> $${calculateBreakeven(pick).toFixed(2)}</p>
+                            <p><strong class="red">Max loss:</strong> $${(pick.premium * 100 * (pick.contracts || 1)).toFixed(0)}</p>
+                        </div>
+                        
+                        <div class="calculator">
+                            <div class="section-title">📊 What If Calculator</div>
+                            <div class="slider-row">
+                                <span>Stock moves:</span>
+                                <span class="move ${priceMove >= 0 ? 'up' : 'down'}" id="moveLabel-${pick.id}">${priceMove >= 0 ? '+' : ''}${priceMove}%</span>
+                            </div>
+                            <input type="range" min="-20" max="20" value="${priceMove}" oninput="updateCalc(${pick.id}, this.value)" onclick="event.stopPropagation()">
+                            <div class="calc-results">
+                                <div class="calc-box price">
+                                    <div class="label">New Price</div>
+                                    <div class="value" id="newPrice-${pick.id}">$${(pick.currentPrice * (1 + priceMove / 100)).toFixed(2)}</div>
+                                </div>
+                                <div class="calc-box ${calculatePL(pick, priceMove) >= 0 ? 'pl-positive' : 'pl-negative'}" id="plBox-${pick.id}">
+                                    <div class="label">Your P&L</div>
+                                    <div class="value ${calculatePL(pick, priceMove) >= 0 ? 'green' : 'red'}" id="plValue-${pick.id}">${formatMoney(calculatePL(pick, priceMove))}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="tap-hint">Tap for breakdown →</div>
+                </div>
+            `).join('');
+            
+            document.getElementById('weekLabel').textContent = weekLabel;
+            document.getElementById('pickCount').textContent = watchlist.length;
+        }
+
+        // Toggle card
+        function toggleCard(id) {
+            selectedPickId = selectedPickId === id ? null : id;
+            priceMove = 0;
+            renderCards();
+        }
+
+        // Update calculator
+        function updateCalc(pickId, value) {
+            priceMove = parseInt(value);
+            const pick = watchlist.find(p => p.id === pickId);
+            if (!pick) return;
+            
+            const newPrice = pick.currentPrice * (1 + priceMove / 100);
+            const pl = calculatePL(pick, priceMove);
+            
+            document.getElementById(`moveLabel-${pickId}`).textContent = `${priceMove >= 0 ? '+' : ''}${priceMove}%`;
+            document.getElementById(`moveLabel-${pickId}`).className = `move ${priceMove >= 0 ? 'up' : 'down'}`;
+            document.getElementById(`newPrice-${pickId}`).textContent = `$${newPrice.toFixed(2)}`;
+            document.getElementById(`plValue-${pickId}`).textContent = formatMoney(pl);
+            document.getElementById(`plValue-${pickId}`).className = `value ${pl >= 0 ? 'green' : 'red'}`;
+            document.getElementById(`plBox-${pickId}`).className = `calc-box ${pl >= 0 ? 'pl-positive' : 'pl-negative'}`;
+        }
+
+        // Email submit
+        function submitEmail() {
+            const email = document.getElementById('emailInput').value;
+            if (email && email.includes('@')) {
+                subscribers.push({ email, date: new Date().toISOString() });
+                saveData();
+                document.getElementById('emailBox').style.display = 'none';
+                document.getElementById('emailSuccess').style.display = 'block';
+            }
+        }
+
+        // Admin functions
+        function toggleAdminLogin() {
+            document.getElementById('adminLogin').classList.toggle('show');
+        }
+
+        function adminLogin() {
+            const pw = document.getElementById('adminPassword').value;
+            if (pw === ADMIN_PASSWORD) {
+                document.getElementById('mainSite').classList.add('hide');
+                document.getElementById('adminPanel').classList.add('show');
+                document.getElementById('adminWeekLabel').value = weekLabel;
+                document.getElementById('subsCount').textContent = subscribers.length;
+                renderAdminPicks();
+            } else {
+                alert('Wrong password');
+            }
+        }
+
+        function exitAdmin() {
+            document.getElementById('mainSite').classList.remove('hide');
+            document.getElementById('adminPanel').classList.remove('show');
+            renderCards();
+        }
+
+        function updateWeekLabel() {
+            weekLabel = document.getElementById('adminWeekLabel').value;
+            saveData();
+        }
+
+        function renderAdminPicks() {
+            const container = document.getElementById('adminPicksList');
+            container.innerHTML = watchlist.map(pick => `
+                <div class="pick-item">
+                    <div>
+                        <span class="ticker">${pick.ticker}</span>
+                        <span class="tag ${pick.type.toLowerCase()}">${pick.type}</span>
+                    </div>
+                    <div class="actions">
+                        <button class="edit-btn" onclick="editPick(${pick.id})">Edit</button>
+                        <button class="delete-btn" onclick="deletePick(${pick.id})">Delete</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function showAddForm() {
+            editingPickId = null;
+            document.getElementById('editFormTitle').textContent = 'New Pick';
+            document.getElementById('editTicker').value = '';
+            document.getElementById('editCompany').value = '';
+            document.getElementById('editStrike').value = '';
+            document.getElementById('editExpiry').value = '';
+            document.getElementById('editPrice').value = '';
+            document.getElementById('editPremium').value = '';
+            document.getElementById('editType').value = 'CALL';
+            document.getElementById('editConfidence').value = 'MEDIUM';
+            document.getElementById('editThesis').value = '';
+            document.getElementById('editForm').classList.add('show');
+        }
+
+        function editPick(id) {
+            const pick = watchlist.find(p => p.id === id);
+            if (!pick) return;
+            editingPickId = id;
+            document.getElementById('editFormTitle').textContent = 'Edit Pick';
+            document.getElementById('editTicker').value = pick.ticker;
+            document.getElementById('editCompany').value = pick.company;
+            document.getElementById('editStrike').value = pick.strike;
+            document.getElementById('editExpiry').value = pick.expiry;
+            document.getElementById('editPrice').value = pick.currentPrice;
+            document.getElementById('editPremium').value = pick.premium;
+            document.getElementById('editType').value = pick.type;
+            document.getElementById('editConfidence').value = pick.confidence;
+            document.getElementById('editThesis').value = pick.thesis;
+            document.getElementById('editForm').classList.add('show');
+        }
+
+        function cancelEdit() {
+            document.getElementById('editForm').classList.remove('show');
+            editingPickId = null;
+        }
+
+        function savePick() {
+            const newPick = {
+                id: editingPickId || Date.now(),
+                ticker: document.getElementById('editTicker').value,
+                company: document.getElementById('editCompany').value,
+                strike: parseFloat(document.getElementById('editStrike').value) || 0,
+                expiry: document.getElementById('editExpiry').value,
+                currentPrice: parseFloat(document.getElementById('editPrice').value) || 0,
+                premium: parseFloat(document.getElementById('editPremium').value) || 0,
+                contracts: 1,
+                type: document.getElementById('editType').value,
+                confidence: document.getElementById('editConfidence').value,
+                thesis: document.getElementById('editThesis').value,
+            };
+
+            if (editingPickId) {
+                watchlist = watchlist.map(p => p.id === editingPickId ? newPick : p);
+            } else {
+                watchlist.push(newPick);
+            }
+
+            saveData();
+            cancelEdit();
+            renderAdminPicks();
+        }
+
+        function deletePick(id) {
+            watchlist = watchlist.filter(p => p.id !== id);
+            saveData();
+            renderAdminPicks();
+        }
+
+        // Initialize
+        loadData();
+        renderCards();
+    </script>
+</body>
+</html>
